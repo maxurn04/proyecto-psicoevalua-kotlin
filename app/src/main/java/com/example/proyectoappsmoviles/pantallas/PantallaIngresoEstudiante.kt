@@ -28,18 +28,17 @@ import androidx.compose.ui.unit.dp
 import com.example.proyectoappsmoviles.datos.Evaluacion
 import com.example.proyectoappsmoviles.datos.EvaluacionDao
 import com.example.proyectoappsmoviles.datos.RespuestaDao
+import com.example.proyectoappsmoviles.viewmodel.EstudianteViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaIngresoEstudiante(
-    respuestaDao: RespuestaDao,
-    evaluacionDao: EvaluacionDao,
+    vm: EstudianteViewModel,
     onAccesoCorrecto: (Evaluacion) -> Unit,
     onVolver: () -> Unit
 ) {
     var codigo by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
 
     val colorRojo = Color(0xFF832A2D)
 
@@ -80,30 +79,21 @@ fun PantallaIngresoEstudiante(
                     if (pin.isBlank()) {
                         mensaje = "Escribe tu código"
                     } else {
-                        scope.launch {
-                            val evaluacion = respuestaDao.buscarEvaluacionPorPin(pin)
-                            if (evaluacion == null) {
-                                mensaje = "Código incorrecto"
-                            } else if (evaluacion.estado == "Pendiente" || evaluacion.estado == "En curso") {
-                                val actualizada = evaluacion.copy(estado = "En curso")
-                                evaluacionDao.actualizarEvaluacion(actualizada)
-                                mensaje = "Código correcto"
-                                onAccesoCorrecto(actualizada)
-                            } else {
-                                mensaje = "Este código ya no está disponible"
-                            }
-                        }
+                            mensaje = ""
+                            vm.ingresar(pin, onAccesoCorrecto)
                     }
                 },
+                enabled = !vm.cargando,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = colorRojo)
             ) {
-                Text("Ingresar", color = Color.White)
+                Text(if (vm.cargando) "Ingresando..." else "Ingresar", color = Color.White)
             }
 
-            if (mensaje.isNotBlank()) {
+            val textoMensaje = if (mensaje.isNotBlank()) mensaje else vm.error
+            if (textoMensaje.isNotBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = mensaje, color = colorRojo)
+                Text(text = textoMensaje, color = colorRojo)
             }
 
             Spacer(modifier = Modifier.height(16.dp))

@@ -35,6 +35,8 @@ import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import com.example.proyectoappsmoviles.pantallas.PantallaPruebaFinalizada
 import com.example.proyectoappsmoviles.pantallas.PantallaSegura
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.proyectoappsmoviles.viewmodel.EstudianteViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +70,7 @@ fun AppNavegacion(navController: NavHostController,
     val respuestaDao = AppDatabase.obtenerBBDD(context).respuestaDao()
     val preguntaDao = AppDatabase.obtenerBBDD(context).preguntaDao()
     val scope = rememberCoroutineScope()
+    val estudianteVm: EstudianteViewModel = viewModel()
     var enviandoRespuestas by remember { mutableStateOf(false) }
     var evaluacionEstudiante by remember { mutableStateOf<Evaluacion?>(null) }
     var pinCreado by remember { mutableStateOf("") }
@@ -101,8 +104,7 @@ fun AppNavegacion(navController: NavHostController,
         composable("ingreso_estudiante") {
             PantallaSegura()
             PantallaIngresoEstudiante(
-                respuestaDao = respuestaDao,
-                evaluacionDao = evaluacionDao,
+                vm = estudianteVm,
                 onAccesoCorrecto = { eval ->
                     enviandoRespuestas = false
                     evaluacionEstudiante = eval
@@ -118,6 +120,8 @@ fun AppNavegacion(navController: NavHostController,
             evaluacionEstudiante?.let { eval ->
                 PantallaInstrucciones(
                     evaluacion = eval,
+                    instrucciones = estudianteVm.aplicacion?.instrucciones,
+                    tiempoEstimadoMin = estudianteVm.aplicacion?.tiempoEstimadoMin,
                     onComenzar = { navController.navigate("responder_prueba") }
                 )
             }
@@ -126,23 +130,14 @@ fun AppNavegacion(navController: NavHostController,
         composable("responder_prueba") {
             PantallaSegura()
             BackHandler(enabled = true) { }
-            evaluacionEstudiante?.let { eval ->
+            evaluacionEstudiante?.let {
                 PantallaResponderPrueba(
-                    evaluacion = eval,
-                    preguntaDao = preguntaDao,
+                    preguntas = estudianteVm.aplicacion?.preguntas ?: emptyList(),
+                    enviando = estudianteVm.cargando,
+                    errorEnvio = estudianteVm.error,
                     onTerminar = { respuestas ->
-                        if (!enviandoRespuestas) {
-                            enviandoRespuestas = true
-                            scope.launch {
-                                respuestaDao.guardarRespuestas(respuestas)
-                                val finalizada = eval.copy(
-                                    puntajeTotal = respuestas.sumOf { it.puntos },
-                                    estado = "Por revisar"
-                                )
-                                evaluacionDao.actualizarEvaluacion(finalizada)
-                                evaluacionEstudiante = finalizada
-                                navController.navigate("prueba_finalizada")
-                            }
+                        estudianteVm.enviar(respuestas) {
+                            navController.navigate("prueba_finalizada")
                         }
                     }
                 )
@@ -153,6 +148,7 @@ fun AppNavegacion(navController: NavHostController,
             PantallaSegura()
             PantallaPruebaFinalizada(
                 onSalir = {
+                    estudianteVm.limpiar()
                     evaluacionEstudiante = null
                     navController.navigate("inicio") {
                         popUpTo("inicio") { inclusive = true }

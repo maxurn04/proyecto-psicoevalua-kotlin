@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -19,8 +20,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,25 +32,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.proyectoappsmoviles.datos.Evaluacion
-import com.example.proyectoappsmoviles.datos.Pregunta
-import com.example.proyectoappsmoviles.datos.PreguntaDao
-import com.example.proyectoappsmoviles.datos.Respuesta
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-
-private val opcionesRespuesta = listOf("Nunca", "A veces", "Casi siempre", "Siempre")
+import com.example.proyectoappsmoviles.data.model.PreguntaDto
+import com.example.proyectoappsmoviles.data.model.RespuestaItem
 
 @Composable
 fun PantallaResponderPrueba(
-    evaluacion: Evaluacion,
-    preguntaDao: PreguntaDao,
-    onTerminar: (List<Respuesta>) -> Unit
+    preguntas: List<PreguntaDto>,
+    enviando: Boolean,
+    errorEnvio: String,
+    onTerminar: (List<RespuestaItem>) -> Unit
 ) {
-    var preguntas by remember { mutableStateOf<List<Pregunta>>(emptyList()) }
-    var cargando by remember { mutableStateOf(true) }
     var indiceActual by remember { mutableStateOf(0) }
-    val seleccionadas = remember { mutableStateMapOf<Int, Int>() }
+    val seleccionadas = remember { mutableStateMapOf<Long, Long>() }
     var mostrarConfirmacion by remember { mutableStateOf(false) }
     var mensajeError by remember { mutableStateOf("") }
 
@@ -57,24 +51,8 @@ fun PantallaResponderPrueba(
     val colorRosa = Color(0xFFFBECEC)
     val colorGris = Color(0xFFF3EFF4)
 
-    LaunchedEffect(evaluacion.nombreInstrumento) {
-        preguntas = preguntaDao.obtenerPorInstrumento(evaluacion.nombreInstrumento)
-        cargando = false
-    }
-
-    fun construirRespuestas(): List<Respuesta> {
-        return preguntas
-            .filter { seleccionadas.containsKey(it.id) }
-            .map {
-                val opcion = seleccionadas[it.id] ?: 0
-                Respuesta(
-                    idEvaluacion = evaluacion.id,
-                    idPregunta = it.id,
-                    opcionElegida = opcion,
-                    puntos = opcion
-                )
-            }
-    }
+    fun construirRespuestas(): List<RespuestaItem> =
+        preguntas.mapNotNull { p -> seleccionadas[p.id]?.let { RespuestaItem(p.id, it) } }
 
     if (mostrarConfirmacion) {
         AlertDialog(
@@ -101,9 +79,7 @@ fun PantallaResponderPrueba(
                 .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (cargando) {
-                Text("Cargando preguntas...", fontSize = 18.sp)
-            } else if (preguntas.isEmpty()) {
+            if (preguntas.isEmpty()) {
                 Text("Este cuestionario todavía no tiene preguntas.", fontSize = 18.sp)
             } else {
                 val pregunta = preguntas[indiceActual]
@@ -120,25 +96,22 @@ fun PantallaResponderPrueba(
                     modifier = Modifier.fillMaxWidth(),
                     color = colorRojo
                 )
-
                 Spacer(modifier = Modifier.height(32.dp))
-
                 Text(
                     text = pregunta.texto,
                     fontSize = 22.sp,
                     lineHeight = 30.sp
                 )
-
                 Spacer(modifier = Modifier.height(24.dp))
 
-                opcionesRespuesta.forEachIndexed { indice, texto ->
-                    val marcada = seleccionadas[pregunta.id] == indice
+                pregunta.opciones.forEach { opcion ->
+                    val marcada = seleccionadas[pregunta.id] == opcion.id
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                             .clickable {
-                                seleccionadas[pregunta.id] = indice
+                                seleccionadas[pregunta.id] = opcion.id
                                 mensajeError = ""
                             },
                         colors = CardDefaults.cardColors(
@@ -152,18 +125,20 @@ fun PantallaResponderPrueba(
                             RadioButton(
                                 selected = marcada,
                                 onClick = {
-                                    seleccionadas[pregunta.id] = indice
+                                    seleccionadas[pregunta.id] = opcion.id
                                     mensajeError = ""
                                 }
                             )
-                            Text(text = texto, fontSize = 18.sp)
+                            Text(text = opcion.texto, fontSize = 18.sp)
                         }
                     }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
-                if (mensajeError.isNotBlank()) {
-                    Text(text = mensajeError, color = colorRojo, fontSize = 16.sp)
+
+                val textoError = if (mensajeError.isNotBlank()) mensajeError else errorEnvio
+                if (textoError.isNotBlank()) {
+                    Text(text = textoError, color = colorRojo, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
@@ -195,13 +170,14 @@ fun PantallaResponderPrueba(
                                 }
                             }
                         },
+                        enabled = !enviando,
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colorRojo)
                     ) {
                         Text(
-                            text = if (ultima) "Terminar" else "Siguiente",
+                            text = if (enviando) "Enviando..." else if (ultima) "Terminar" else "Siguiente",
                             color = Color.White,
                             fontSize = 18.sp
                         )

@@ -28,6 +28,8 @@ import com.example.proyectoappsmoviles.datos.Evaluacion
 @Composable
 fun PantallaInstrucciones(
     evaluacion: Evaluacion,
+    instrucciones: String?,
+    tiempoEstimadoMin: Int?,
     onComenzar: () -> Unit
 ) {
     val colorRojo = Color(0xFF832A2D)
@@ -59,6 +61,14 @@ fun PantallaInstrucciones(
                 color = colorRojo,
                 textAlign = TextAlign.Center
             )
+            if (tiempoEstimadoMin != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Tiempo estimado: $tiempoEstimadoMin minutos",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -67,6 +77,10 @@ fun PantallaInstrucciones(
                 colors = CardDefaults.cardColors(containerColor = colorRosa)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
+                    if (!instrucciones.isNullOrBlank()) {
+                        Text(text = instrucciones, fontSize = 18.sp, lineHeight = 26.sp)
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                     Text(
                         text = "1. Vas a leer unas frases y elegir la opción que más se parezca a ti.",
                         fontSize = 18.sp,
