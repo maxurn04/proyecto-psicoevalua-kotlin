@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.proyectoappsmoviles.data.model.AplicacionDTO
 import com.example.proyectoappsmoviles.data.model.AuditoriaDTO
 import com.example.proyectoappsmoviles.data.model.AuthPsicologoResponse
+import com.example.proyectoappsmoviles.data.model.CrearAplicacionRequest
 import com.example.proyectoappsmoviles.data.model.EstudianteDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoRequest
@@ -263,6 +264,31 @@ class PsicologoViewModel : ViewModel() {
                 onExito(creado)
             } catch (e: Exception) {
                 _errorMessage.value = "Error al crear estudiante: ${e.localizedMessage}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun crearAplicacion(
+        nombreInstrumento: String,
+        identificadorEstudiante: String,
+        onExito: (AplicacionDTO) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            try {
+                val creada = repository.crearAplicacion(
+                    CrearAplicacionRequest(
+                        nombreInstrumento = nombreInstrumento,
+                        identificadorEstudiante = identificadorEstudiante
+                    )
+                )
+                _aplicaciones.value = repository.getAplicaciones()
+                onExito(creada)
+            } catch (e: Exception) {
+                _errorMessage.value = "Error al crear aplicación: ${e.localizedMessage}"
             } finally {
                 _isLoading.value = false
             }

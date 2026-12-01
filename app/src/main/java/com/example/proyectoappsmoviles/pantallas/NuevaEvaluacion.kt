@@ -211,34 +211,30 @@ fun NuevaEvaluacion(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            val errorMessage by viewModel.errorMessage.collectAsState()
+            val isLoading by viewModel.isLoading.collectAsState()
+
             Button(
                 onClick = {
                     val nombreFinal = estudianteFicticio.ifBlank { idEstudianteDemo }
-                    val pinAsignado = generarPinAcceso()
-                    scope.launch {
-                        evaluacionDao.insertarEvaluacion(
-                            Evaluacion(
-                                codigoPin = pinAsignado,
-                                idEstudianteFicticio = nombreFinal,
-                                cursoEstudiante = cursoEstudiante,
-                                nombreInstrumento = nombreInstrumento,
-                                estado = "Pendiente",
-                                puntajeTotal = 0,
-                                observacionPsicologo = ""
-                            )
-                        )
-                        onEvaluacionGuardada(nombreFinal, pinAsignado)
+                    viewModel.crearAplicacion(nombreInstrumento, idEstudianteDemo) { creada ->
+                        onEvaluacionGuardada(nombreFinal, creada.pin)
                     }
                 },
+                enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = colorRojo)
             ) {
-                Text("Revisar y generar código", color = Color.White)
+                Text(
+                    if (isLoading) "Generando código..." else "Revisar y generar código",
+                    color = Color.White
+                )
             }
 
-            if (mensaje.isNotBlank()) {
+            val mensajeMostrar = errorMessage ?: mensaje
+            if (mensajeMostrar.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = mensaje)
+                Text(text = mensajeMostrar, color = MaterialTheme.colorScheme.error)
             }
         }
     }

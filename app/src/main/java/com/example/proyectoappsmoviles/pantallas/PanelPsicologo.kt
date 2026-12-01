@@ -54,7 +54,7 @@ fun PanelPsicologo(
     val colorRosa = Color(0xFFE5C1C5)
 
     val activas = listaAplicaciones.count { it.estado == "PENDIENTE" || it.estado == "EN_DESARROLLO" }
-    val completadas = listaAplicaciones.count { it.estado == "FINALIZADA" || it.estado == "REVISADA" }
+    val completadas = listaAplicaciones.count { it.estado == "REVISADA" }
     val porRevisar = listaAplicaciones.count { it.estado == "FINALIZADA" }
 
     LaunchedEffect(Unit) {

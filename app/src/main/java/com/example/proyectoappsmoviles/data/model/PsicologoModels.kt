@@ -123,3 +123,8 @@ data class EstudianteDTO(
     val identificadorFicticio: String,
     val cursoFicticio: String
 )
+
+data class CrearAplicacionRequest(
+    val nombreInstrumento: String,
+    val identificadorEstudiante: String
+)

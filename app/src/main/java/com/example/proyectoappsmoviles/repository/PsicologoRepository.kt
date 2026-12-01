@@ -3,6 +3,7 @@ package com.example.proyectoappsmoviles.repository
 import com.example.proyectoappsmoviles.data.model.AplicacionDTO
 import com.example.proyectoappsmoviles.data.model.AuditoriaDTO
 import com.example.proyectoappsmoviles.data.model.AuthPsicologoResponse
+import com.example.proyectoappsmoviles.data.model.CrearAplicacionRequest
 import com.example.proyectoappsmoviles.data.model.EstudianteDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoRequest
@@ -74,5 +75,9 @@ class PsicologoRepository {
 
     suspend fun crearEstudiante(estudiante: EstudianteDTO): EstudianteDTO {
         return RetrofitInstance.api.crearEstudiante(estudiante)
+    }
+
+    suspend fun crearAplicacion(request: CrearAplicacionRequest): AplicacionDTO {
+        return RetrofitInstance.api.crearAplicacion(request)
     }
 }
