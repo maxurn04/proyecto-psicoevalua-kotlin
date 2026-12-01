@@ -8,34 +8,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.example.proyectoappsmoviles.datos.Usuario
-import com.example.proyectoappsmoviles.datos.UsuarioDao
-import kotlinx.coroutines.launch
+import com.example.proyectoappsmoviles.viewmodel.PsicologoViewModel
 
 @Composable
 fun PantallaRegistroPsicologo(
-    usuarioDao: UsuarioDao,
+    viewModel: PsicologoViewModel,
     onRegistroExitoso: () -> Unit,
     onVolver: () -> Unit
 ) {
     var nombreCompleto by remember { mutableStateOf("") }
-    var correo by remember { mutableStateOf("") }
+    var usuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
-    var mensaje by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
+    var mensajeLocal by remember { mutableStateOf("") }
+    val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
 
     Scaffold { innerPadding ->
         Column(
@@ -53,45 +54,55 @@ fun PantallaRegistroPsicologo(
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedTextField(
                 value = nombreCompleto,
-                onValueChange = { nombreCompleto = it },
-                label = { Text("Nombre") },
+                onValueChange = {
+                    nombreCompleto = it
+                    mensajeLocal = ""
+                    viewModel.limpiarError()
+                },
+                label = { Text("Nombre completo") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = correo,
-                onValueChange = { correo = it },
-                label = { Text("Correo") },
+                value = usuario,
+                onValueChange = {
+                    usuario = it
+                    mensajeLocal = ""
+                    viewModel.limpiarError()
+                },
+                label = { Text("Nombre de usuario") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = contrasena,
-                onValueChange = { contrasena = it },
+                onValueChange = {
+                    contrasena = it
+                    mensajeLocal = ""
+                    viewModel.limpiarError()
+                },
                 label = { Text("Contraseña") },
+                visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = {
-                    if (nombreCompleto.isNotBlank() && correo.isNotBlank() && contrasena.isNotBlank()) {
-                        scope.launch {
-                            usuarioDao.registrarUsuario(
-                                Usuario(
-                                    nombreCompleto = nombreCompleto,
-                                    correo = correo,
-                                    contrasena = contrasena
-                                )
-                            )
-                            onRegistroExitoso()
+            if (isLoading) {
+                CircularProgressIndicator()
+            } else {
+                Button(
+                    onClick = {
+                        if (nombreCompleto.isNotBlank() && usuario.isNotBlank() && contrasena.isNotBlank()) {
+                            viewModel.registrar(usuario.trim(), contrasena, nombreCompleto.trim()) {
+                                onRegistroExitoso()
+                            }
+                        } else {
+                            mensajeLocal = "Completa todos los campos"
                         }
-                    } else {
-                        mensaje = "Completa todos los campos"
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Guardar Usuario")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Guardar Usuario")
+                }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Button(
@@ -100,9 +111,10 @@ fun PantallaRegistroPsicologo(
             ) {
                 Text("Volver")
             }
-            if (mensaje.isNotBlank()) {
+            val mensajeMostrar = errorMessage ?: mensajeLocal
+            if (mensajeMostrar.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = mensaje)
+                Text(text = mensajeMostrar, color = MaterialTheme.colorScheme.error)
             }
         }
     }

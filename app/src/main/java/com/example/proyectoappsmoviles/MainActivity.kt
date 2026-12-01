@@ -3,40 +3,44 @@ package com.example.proyectoappsmoviles
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.proyectoappsmoviles.data.model.AplicacionDTO
+import com.example.proyectoappsmoviles.data.remote.SesionToken
 import com.example.proyectoappsmoviles.datos.AppDatabase
+import com.example.proyectoappsmoviles.datos.Evaluacion
 import com.example.proyectoappsmoviles.datos.EvaluacionDao
 import com.example.proyectoappsmoviles.datos.UsuarioDao
+import com.example.proyectoappsmoviles.pantallas.DetalleEvaluacion
 import com.example.proyectoappsmoviles.pantallas.EntregaCodigo
 import com.example.proyectoappsmoviles.pantallas.NuevaEvaluacion
 import com.example.proyectoappsmoviles.pantallas.PanelPsicologo
-import com.example.proyectoappsmoviles.pantallas.PantallaInicio
-import com.example.proyectoappsmoviles.pantallas.PantallaLoginPsicologo
-import com.example.proyectoappsmoviles.pantallas.PantallaRegistroPsicologo
-import com.example.proyectoappsmoviles.ui.theme.ProyectoappsmovilesTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import com.example.proyectoappsmoviles.datos.Evaluacion
-import com.example.proyectoappsmoviles.pantallas.DetalleEvaluacion
-import com.example.proyectoappsmoviles.pantallas.CatalogoInstrumentos
 import com.example.proyectoappsmoviles.pantallas.PantallaIngresoEstudiante
+import com.example.proyectoappsmoviles.pantallas.PantallaInicio
 import com.example.proyectoappsmoviles.pantallas.PantallaInstrucciones
-import com.example.proyectoappsmoviles.pantallas.PantallaResponderPrueba
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import androidx.activity.compose.BackHandler
+import com.example.proyectoappsmoviles.pantallas.PantallaLoginPsicologo
 import com.example.proyectoappsmoviles.pantallas.PantallaPruebaFinalizada
+import com.example.proyectoappsmoviles.pantallas.PantallaRegistroPsicologo
+import com.example.proyectoappsmoviles.pantallas.PantallaResponderPrueba
 import com.example.proyectoappsmoviles.pantallas.PantallaSegura
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.proyectoappsmoviles.ui.theme.ProyectoappsmovilesTheme
 import com.example.proyectoappsmoviles.viewmodel.EstudianteViewModel
+import com.example.proyectoappsmoviles.viewmodel.PsicologoViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,55 +50,60 @@ class MainActivity : ComponentActivity() {
         val database = AppDatabase.obtenerBBDD(applicationContext)
         val usuarioDao = database.usuarioDao()
         val evaluacionDao = database.evaluacionDao()
-        val preferencias = applicationContext.getSharedPreferences("sesion_pie", Context.MODE_PRIVATE)
 
         setContent {
             ProyectoappsmovilesTheme {
                 val navController = rememberNavController()
-                AppNavegacion(navController = navController,
-                    usuarioDao = usuarioDao, evaluacionDao = evaluacionDao,context = applicationContext)
+                AppNavegacion(
+                    navController = navController,
+                    usuarioDao = usuarioDao,
+                    evaluacionDao = evaluacionDao,
+                    context = applicationContext
+                )
             }
         }
     }
 }
 
 @Composable
-fun AppNavegacion(navController: NavHostController,
-                  usuarioDao: UsuarioDao,
-                  evaluacionDao: EvaluacionDao, context: Context) {
+fun AppNavegacion(
+    navController: NavHostController,
+    usuarioDao: UsuarioDao,
+    evaluacionDao: EvaluacionDao,
+    context: Context
+) {
     val preferencias = context.getSharedPreferences("sesion_pie", Context.MODE_PRIVATE)
-    var sesionMantenerActiva by remember { mutableStateOf(preferencias.getBoolean("mantener_sesion", false))
+    var sesionMantenerActiva by remember {
+        val activa = preferencias.getBoolean("mantener_sesion", false)
+        if (activa) {
+            SesionToken.token = preferencias.getString("jwt_token", null)
+        }
+        mutableStateOf(activa && SesionToken.token != null)
     }
+    val owner = LocalViewModelStoreOwner.current
+    val psicologoViewModel = remember(owner) {
+        if (owner != null) {
+            ViewModelProvider(owner)[PsicologoViewModel::class.java]
+        } else {
+            PsicologoViewModel()
+        }
+    }
+    val estudianteVm: EstudianteViewModel = viewModel()
     var instrumentoSeleccionado by remember { mutableStateOf("Cuestionario de adaptación escolar") }
     var estudianteCreado by remember { mutableStateOf("") }
     val respuestaDao = AppDatabase.obtenerBBDD(context).respuestaDao()
     val preguntaDao = AppDatabase.obtenerBBDD(context).preguntaDao()
     val scope = rememberCoroutineScope()
-    val estudianteVm: EstudianteViewModel = viewModel()
     var enviandoRespuestas by remember { mutableStateOf(false) }
     var evaluacionEstudiante by remember { mutableStateOf<Evaluacion?>(null) }
     var pinCreado by remember { mutableStateOf("") }
     var cursoEstudiante by remember { mutableStateOf("") }
-    var evaluacionSeleccionada by remember {
-        mutableStateOf(
-            Evaluacion(
-                id = 0,
-                codigoPin = "",
-                idEstudianteFicticio = "",
-                cursoEstudiante = "",
-                nombreInstrumento = "",
-                estado = "",
-                puntajeTotal = 0,
-                observacionPsicologo = ""
-            )
-        )
-    }
-
+    var aplicacionSeleccionada by remember { mutableStateOf<AplicacionDTO?>(null) }
 
     NavHost(
         navController = navController,
-        startDestination = if (sesionMantenerActiva) "panel_ini_psicologo" else "inicio" //si se guarda sesion, va de una al inicio
-    ){
+        startDestination = if (sesionMantenerActiva) "panel_ini_psicologo" else "inicio"
+    ) {
         composable("inicio") {
             PantallaInicio(
                 onIrLoginPsicologo = { navController.navigate("login_psicologo") },
@@ -110,7 +119,6 @@ fun AppNavegacion(navController: NavHostController,
                     evaluacionEstudiante = eval
                     navController.navigate("instrucciones")
                 },
-
                 onVolver = { navController.navigate("inicio") }
             )
         }
@@ -126,7 +134,6 @@ fun AppNavegacion(navController: NavHostController,
                 )
             }
         }
-
         composable("responder_prueba") {
             PantallaSegura()
             BackHandler(enabled = true) { }
@@ -143,7 +150,6 @@ fun AppNavegacion(navController: NavHostController,
                 )
             }
         }
-
         composable("prueba_finalizada") {
             PantallaSegura()
             PantallaPruebaFinalizada(
@@ -156,13 +162,15 @@ fun AppNavegacion(navController: NavHostController,
                 }
             )
         }
-
         composable("login_psicologo") {
             PantallaLoginPsicologo(
-                usuarioDao = usuarioDao,
-                onLoginExitoso = { recordar ->
+                viewModel = psicologoViewModel,
+                onLoginExitoso = { recordar, token ->
                     sesionMantenerActiva = recordar
-                    preferencias.edit().putBoolean("mantener_sesion", recordar).apply()
+                    preferencias.edit()
+                        .putBoolean("mantener_sesion", recordar)
+                        .putString("jwt_token", if (recordar) token else null)
+                        .apply()
                     navController.navigate("panel_ini_psicologo")
                 },
                 onIrARegistro = { navController.navigate("registro_psicologo") },
@@ -171,37 +179,43 @@ fun AppNavegacion(navController: NavHostController,
         }
         composable("registro_psicologo") {
             PantallaRegistroPsicologo(
-                usuarioDao = usuarioDao,
+                viewModel = psicologoViewModel,
                 onRegistroExitoso = { navController.navigate("login_psicologo") },
                 onVolver = { navController.navigate("login_psicologo") }
             )
         }
-        composable("panel_ini_psicologo"){
+        composable("panel_ini_psicologo") {
             PanelPsicologo(
-                evaluacionDao=evaluacionDao,
-                onIrANuevaEvaluacion={ instrumento ->
+                viewModel = psicologoViewModel,
+                onIrANuevaEvaluacion = { instrumento ->
                     instrumentoSeleccionado = instrumento
                     navController.navigate("nueva_evaluacion")
                 },
-                onRevisarEvaluacion = { eval ->
-                    evaluacionSeleccionada = eval
+                onRevisarAplicacion = { app ->
+                    aplicacionSeleccionada = app
                     navController.navigate("detalle_evaluacion")
                 },
                 onCerrarSesion = {
                     sesionMantenerActiva = false
-                    preferencias.edit().putBoolean("mantener_sesion", false).apply()
+                    psicologoViewModel.cerrarSesion()
+                    preferencias.edit()
+                        .putBoolean("mantener_sesion", false)
+                        .remove("jwt_token")
+                        .apply()
                     navController.navigate("inicio")
                 }
             )
         }
-        composable("nueva_evaluacion"){
+        composable("nueva_evaluacion") {
             NuevaEvaluacion(
-                evaluacionDao=evaluacionDao,
+                evaluacionDao = evaluacionDao,
                 nombreInstrumento = instrumentoSeleccionado,
-                onEvaluacionGuardada={
-                    nombre, pin -> estudianteCreado = nombre; pinCreado = pin; navController.navigate("entrega_codigo")
+                onEvaluacionGuardada = { nombre, pin ->
+                    estudianteCreado = nombre
+                    pinCreado = pin
+                    navController.navigate("entrega_codigo")
                 },
-                onVolver={navController.navigate("panel_ini_psicologo")}
+                onVolver = { navController.navigate("panel_ini_psicologo") }
             )
         }
         composable("entrega_codigo") {
@@ -214,18 +228,16 @@ fun AppNavegacion(navController: NavHostController,
             )
         }
         composable("detalle_evaluacion") {
-            DetalleEvaluacion(
-                evaluacion = evaluacionSeleccionada,
-                evaluacionDao = evaluacionDao,
-                preguntaDao = preguntaDao,
-                respuestaDao = respuestaDao,
-                onGuardado = { navController.navigate("panel_ini_psicologo") },
-                onVolver = { navController.navigate("panel_ini_psicologo") }
-            )
+            aplicacionSeleccionada?.let { app ->
+                DetalleEvaluacion(
+                    aplicacion = app,
+                    viewModel = psicologoViewModel,
+                    onGuardado = { navController.navigate("panel_ini_psicologo") },
+                    onVolver = { navController.navigate("panel_ini_psicologo") }
+                )
+            }
         }
-
     }
-
 }
 
 

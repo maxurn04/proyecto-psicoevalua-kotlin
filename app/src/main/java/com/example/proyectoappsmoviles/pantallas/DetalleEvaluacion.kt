@@ -15,53 +15,45 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.example.proyectoappsmoviles.datos.Evaluacion
-import com.example.proyectoappsmoviles.datos.EvaluacionDao
-import com.example.proyectoappsmoviles.datos.Pregunta
-import com.example.proyectoappsmoviles.datos.PreguntaDao
-import com.example.proyectoappsmoviles.datos.Respuesta
-import com.example.proyectoappsmoviles.datos.RespuestaDao
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import com.example.proyectoappsmoviles.data.model.AplicacionDTO
+import com.example.proyectoappsmoviles.viewmodel.PsicologoViewModel
 
 @Composable
 fun DetalleEvaluacion(
-    evaluacion: Evaluacion,
-    evaluacionDao: EvaluacionDao,
-    preguntaDao: PreguntaDao,
-    respuestaDao: RespuestaDao,
+    aplicacion: AplicacionDTO,
+    viewModel: PsicologoViewModel,
     onGuardado: () -> Unit,
     onVolver: () -> Unit
 ) {
-    var idEst by remember { mutableStateOf("MPZ-${evaluacion.id + 100}") }
-    var estadoActual by remember { mutableStateOf(evaluacion.estado) }
-    var mensaje by remember { mutableStateOf("") }
-    var mensObservacion by remember { mutableStateOf(evaluacion.observacionPsicologo) }
-    var listaRespuestas by remember { mutableStateOf(listOf<Respuesta>()) }
-    var listaPreguntas by remember { mutableStateOf(listOf<Pregunta>()) }
-    val opcionesTexto = listOf("Nunca", "A veces", "Casi siempre", "Siempre")
-    val scope = rememberCoroutineScope()
+    val aplicacionActual by viewModel.aplicacionSeleccionada.collectAsState()
+    val listaRespuestas by viewModel.respuestasAplicacion.collectAsState()
+    val puntajeDetalle by viewModel.puntajeAplicacion.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
 
-    LaunchedEffect(evaluacion.id) {
-        scope.launch(Dispatchers.IO) {
-            listaPreguntas = preguntaDao.obtenerPorInstrumento(evaluacion.nombreInstrumento)
-            listaRespuestas = respuestaDao.obtenerPorEvaluacion(evaluacion.id)
-        }
+    val datos = aplicacionActual ?: aplicacion
+    var estadoActual by remember(datos.id) { mutableStateOf(datos.estado) }
+    var mensajeLocal by remember { mutableStateOf("") }
+    var mensObservacion by remember(datos.id) { mutableStateOf(datos.observacion ?: "") }
+
+    LaunchedEffect(aplicacion.id) {
+        viewModel.cargarDetalleAplicacion(aplicacion.id)
     }
 
     val colorRojo = Color(0xFF832A2D)
@@ -90,9 +82,8 @@ fun DetalleEvaluacion(
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "Detalle de Formulario",
-                    style = MaterialTheme.typography.titleLarge,
-
-                    )
+                    style = MaterialTheme.typography.titleLarge
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -103,17 +94,16 @@ fun DetalleEvaluacion(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Estudiante: ${evaluacion.idEstudianteFicticio}",
+                        text = "Estudiante: ${datos.estudianteIdentificador}",
                         style = MaterialTheme.typography.titleMedium,
                         color = colorRojo
                     )
-                    Text(text = "ID Estudiante: $idEst")
-                    Text(text = "Curso: ${evaluacion.cursoEstudiante}", color = Color.DarkGray)
-                    Text(text = "Instrumento: ${evaluacion.nombreInstrumento}", color = Color.DarkGray)
-                    Text(text = "Codigo de Ingreso: ${evaluacion.codigoPin}", color = Color.DarkGray)
+                    Text(text = "Curso: ${datos.estudianteCurso}", color = Color.DarkGray)
+                    Text(text = "Instrumento: ${datos.instrumentoNombre}", color = Color.DarkGray)
+                    Text(text = "Codigo de Ingreso: ${datos.pin}", color = Color.DarkGray)
                     Text(text = "Estado actual: $estadoActual", color = Color.DarkGray)
                     Text(
-                        text = "Puntaje de prueba: ${evaluacion.puntajeTotal} pts",
+                        text = "Puntaje de prueba: ${puntajeDetalle?.puntajeTotal ?: datos.puntaje ?: 0} pts",
                         color = Color.DarkGray
                     )
                 }
@@ -146,32 +136,37 @@ fun DetalleEvaluacion(
                 style = MaterialTheme.typography.titleSmall
             )
             Spacer(modifier = Modifier.height(4.dp))
-            LazyColumn(
-                modifier = Modifier.weight(1f)
-            ) {
-                if (listaRespuestas.isEmpty()) {
-                    item {
-                        Text(text = "Sin respuestas registradas aún.", color = Color.Gray)
-                    }
-                } else {
-                    items(listaRespuestas) { resp ->
-                        val preg = listaPreguntas.find { it.id == resp.idPregunta }
-                        val textoOpcion = opcionesTexto.getOrElse(resp.opcionElegida) { "" }
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(8.dp)) {
-                                Text(
-                                    text = preg?.texto ?: "Pregunta ${resp.idPregunta}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    text = "Respuesta: $textoOpcion (${resp.puntos} pts)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colorRojo
-                                )
+            if (isLoading && listaRespuestas.isEmpty()) {
+                CircularProgressIndicator(
+                    color = colorRojo,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (listaRespuestas.isEmpty()) {
+                        item {
+                            Text(text = "Sin respuestas registradas aún.", color = Color.Gray)
+                        }
+                    } else {
+                        items(listaRespuestas) { resp ->
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(8.dp)) {
+                                    Text(
+                                        text = "${resp.ordenPregunta}. ${resp.textoPregunta}",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = "Respuesta: ${resp.textoOpcion} (${resp.valorOpcion} pts)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = colorRojo
+                                    )
+                                }
                             }
                         }
                     }
@@ -194,22 +189,28 @@ fun DetalleEvaluacion(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
-                    onClick = { estadoActual = "Por revisar" },
+                    onClick = { estadoActual = "FINALIZADA" },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (estadoActual == "Por revisar") colorRojo else Color.LightGray
+                        containerColor = if (estadoActual == "FINALIZADA") colorRojo else Color.LightGray
                     )
                 ) {
-                    Text("Por revisar", color = Color.DarkGray)
+                    Text(
+                        "Finalizada",
+                        color = if (estadoActual == "FINALIZADA") Color.White else Color.DarkGray
+                    )
                 }
                 Button(
-                    onClick = { estadoActual = "Completada" },
+                    onClick = { estadoActual = "REVISADA" },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (estadoActual == "Completada") colorRojo else Color.LightGray
+                        containerColor = if (estadoActual == "REVISADA") colorRojo else Color.LightGray
                     )
                 ) {
-                    Text("Completada", color = Color.DarkGray)
+                    Text(
+                        "Revisada",
+                        color = if (estadoActual == "REVISADA") Color.White else Color.DarkGray
+                    )
                 }
             }
 
@@ -218,23 +219,11 @@ fun DetalleEvaluacion(
             Button(
                 onClick = {
                     if (mensObservacion.isNotBlank()) {
-                        scope.launch {
-                            evaluacionDao.actualizarEvaluacion(
-                                Evaluacion(
-                                    id = evaluacion.id,
-                                    codigoPin = evaluacion.codigoPin,
-                                    idEstudianteFicticio = evaluacion.idEstudianteFicticio,
-                                    cursoEstudiante = evaluacion.cursoEstudiante,
-                                    nombreInstrumento = evaluacion.nombreInstrumento,
-                                    estado = estadoActual,
-                                    puntajeTotal = evaluacion.puntajeTotal,
-                                    observacionPsicologo = mensObservacion
-                                )
-                            )
+                        viewModel.guardarObservacion(datos.id, mensObservacion.trim(), estadoActual) {
                             onGuardado()
                         }
                     } else {
-                        mensaje = "Ingresa una observación antes de guardar"
+                        mensajeLocal = "Ingresa una observación antes de guardar"
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -243,24 +232,10 @@ fun DetalleEvaluacion(
                 Text("Guardar observación y estado", color = Color.White)
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                onClick = {
-                    scope.launch {
-                        evaluacionDao.eliminarEvaluacion(evaluacion)
-                        onVolver()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = colorRosa)
-            ) {
-                Text("Borrar evaluación", color = colorRojo)
-            }
-
-            if (mensaje.isNotBlank()) {
+            val mensajeMostrar = errorMessage ?: mensajeLocal
+            if (mensajeMostrar.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = mensaje, color = colorRojo)
+                Text(text = mensajeMostrar, color = colorRojo)
             }
         }
     }
