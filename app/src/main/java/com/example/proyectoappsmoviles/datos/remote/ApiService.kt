@@ -1,3 +1,66 @@
 package com.example.proyectoappsmoviles.data.remote
 
-interface ApiService
+import com.example.proyectoappsmoviles.data.model.AplicacionDTO
+import com.example.proyectoappsmoviles.data.model.AuditoriaDTO
+import com.example.proyectoappsmoviles.data.model.AuthPsicologoResponse
+import com.example.proyectoappsmoviles.data.model.InstrumentoDTO
+import com.example.proyectoappsmoviles.data.model.InstrumentoRequest
+import com.example.proyectoappsmoviles.data.model.LoginPsicologoRequest
+import com.example.proyectoappsmoviles.data.model.ObservacionRequest
+import com.example.proyectoappsmoviles.data.model.PreguntaDTO
+import com.example.proyectoappsmoviles.data.model.PuntajeDTO
+import com.example.proyectoappsmoviles.data.model.RegistroPsicologoRequest
+import com.example.proyectoappsmoviles.data.model.RespuestaDetalleDTO
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface ApiService {
+
+    @POST("api/auth/psicologo/registro")
+    suspend fun registrarPsicologo(@Body request: RegistroPsicologoRequest): AuthPsicologoResponse
+
+    @POST("api/auth/psicologo/login")
+    suspend fun loginPsicologo(@Body request: LoginPsicologoRequest): AuthPsicologoResponse
+
+    @GET("api/instrumentos")
+    suspend fun obtenerInstrumentos(): List<InstrumentoDTO>
+
+    @GET("api/instrumentos/{id}")
+    suspend fun obtenerInstrumento(@Path("id") id: Long): InstrumentoDTO
+
+    @GET("api/instrumentos/{id}/preguntas")
+    suspend fun obtenerPreguntasInstrumento(@Path("id") id: Long): List<PreguntaDTO>
+
+    @POST("api/instrumentos")
+    suspend fun crearInstrumento(@Body request: InstrumentoRequest): InstrumentoDTO
+
+    @PUT("api/instrumentos/{id}")
+    suspend fun actualizarInstrumento(
+        @Path("id") id: Long,
+        @Body request: InstrumentoRequest
+    ): InstrumentoDTO
+
+    @GET("api/aplicaciones")
+    suspend fun obtenerAplicaciones(): List<AplicacionDTO>
+
+    @GET("api/aplicaciones/{id}")
+    suspend fun obtenerAplicacion(@Path("id") id: Long): AplicacionDTO
+
+    @GET("api/aplicaciones/{id}/respuestas")
+    suspend fun obtenerRespuestasAplicacion(@Path("id") id: Long): List<RespuestaDetalleDTO>
+
+    @GET("api/aplicaciones/{id}/puntaje")
+    suspend fun obtenerPuntajeAplicacion(@Path("id") id: Long): PuntajeDTO
+
+    @PUT("api/aplicaciones/{id}/observacion")
+    suspend fun actualizarObservacion(
+        @Path("id") id: Long,
+        @Body request: ObservacionRequest
+    ): AplicacionDTO
+
+    @GET("api/auditoria")
+    suspend fun obtenerAuditoria(): List<AuditoriaDTO>
+}
