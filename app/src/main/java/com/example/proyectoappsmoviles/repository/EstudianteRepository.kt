@@ -9,24 +9,31 @@ import java.io.IOException
 
 class EstudianteRepository(private val api: ApiService = RetrofitInstance.api) {
 
+    private var tokenPrevio: String? = null
+
     suspend fun acceso(pin: String): Result<AccesoResponse> = runCatching {
-        api.acceso(AccesoRequest(pin)).also { SesionToken.token = it.token }
+        api.acceso(AccesoRequest(pin)).also {
+            tokenPrevio = SesionToken.token
+            SesionToken.token = it.token
+        }
     }
 
     suspend fun obtenerAplicacion(): Result<AplicacionEstudianteDto> = runCatching {
-        api.obtenerAplicacion()
+        api.obtenerAplicacionEstudiante()
     }
 
-    suspend fun enviarRespuestas(respuestas: List<RespuestaItem>): Result<MensajeResponse> = runCatching {
-        api.enviarRespuestas(RespuestasRequest(respuestas))
-    }
+    suspend fun enviarRespuestas(respuestas: List<RespuestaItem>): Result<MensajeResponse> =
+        runCatching {
+            api.enviarRespuestas(RespuestasRequest(respuestas))
+        }
 
     suspend fun finalizar(): Result<MensajeResponse> = runCatching {
         api.finalizar()
     }
 
     fun cerrarSesion() {
-        SesionToken.token = null
+        SesionToken.token = tokenPrevio
+        tokenPrevio = null
     }
 }
 

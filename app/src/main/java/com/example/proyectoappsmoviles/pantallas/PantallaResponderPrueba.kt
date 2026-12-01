@@ -32,12 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.proyectoappsmoviles.data.model.PreguntaDto
+import com.example.proyectoappsmoviles.data.model.PreguntaAlumnoDto
 import com.example.proyectoappsmoviles.data.model.RespuestaItem
 
 @Composable
 fun PantallaResponderPrueba(
-    preguntas: List<PreguntaDto>,
+    preguntas: List<PreguntaAlumnoDto>,
     enviando: Boolean,
     errorEnvio: String,
     onTerminar: (List<RespuestaItem>) -> Unit

@@ -4,16 +4,16 @@ data class AccesoRequest(val pin: String)
 
 data class AccesoResponse(val token: String, val aplicacionId: Long, val instrumento: String)
 
-data class OpcionDto(val id: Long, val texto: String)
+data class OpcionAlumnoDto(val id: Long, val texto: String)
 
-data class PreguntaDto(val id: Long, val orden: Int, val texto: String, val opciones: List<OpcionDto>)
+data class PreguntaAlumnoDto(val id: Long, val orden: Int, val texto: String, val opciones: List<OpcionAlumnoDto>)
 
 data class AplicacionEstudianteDto(
     val aplicacionId: Long,
     val instrumento: String,
     val instrucciones: String?,
     val tiempoEstimadoMin: Int?,
-    val preguntas: List<PreguntaDto>
+    val preguntas: List<PreguntaAlumnoDto>
 )
 
 data class RespuestaItem(val preguntaId: Long, val opcionId: Long)
