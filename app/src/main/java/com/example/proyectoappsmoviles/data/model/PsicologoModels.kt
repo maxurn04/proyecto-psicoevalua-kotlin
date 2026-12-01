@@ -116,3 +116,10 @@ data class AuditoriaDTO(
     val aplicacionId: Long?,
     val fechaHora: String
 )
+
+data class EstudianteDTO(
+    val id: Long? = null,
+    val nombre: String,
+    val identificadorFicticio: String,
+    val cursoFicticio: String
+)

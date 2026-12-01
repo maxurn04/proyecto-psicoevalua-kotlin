@@ -208,6 +208,7 @@ fun AppNavegacion(
         }
         composable("nueva_evaluacion") {
             NuevaEvaluacion(
+                viewModel = psicologoViewModel,
                 evaluacionDao = evaluacionDao,
                 nombreInstrumento = instrumentoSeleccionado,
                 onEvaluacionGuardada = { nombre, pin ->

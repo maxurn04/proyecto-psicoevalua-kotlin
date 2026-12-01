@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.proyectoappsmoviles.data.model.AplicacionDTO
 import com.example.proyectoappsmoviles.data.model.AuditoriaDTO
 import com.example.proyectoappsmoviles.data.model.AuthPsicologoResponse
+import com.example.proyectoappsmoviles.data.model.EstudianteDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoRequest
 import com.example.proyectoappsmoviles.data.model.LoginPsicologoRequest
@@ -46,6 +47,9 @@ class PsicologoViewModel : ViewModel() {
 
     private val _auditoria = MutableStateFlow<List<AuditoriaDTO>>(emptyList())
     val auditoria: StateFlow<List<AuditoriaDTO>> = _auditoria
+
+    private val _estudiantes = MutableStateFlow<List<EstudianteDTO>>(emptyList())
+    val estudiantes: StateFlow<List<EstudianteDTO>> = _estudiantes
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -218,6 +222,47 @@ class PsicologoViewModel : ViewModel() {
                 _auditoria.value = repository.getAuditoria()
             } catch (e: Exception) {
                 _errorMessage.value = "Error al cargar auditoría: ${e.localizedMessage}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun cargarEstudiantes() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            try {
+                _estudiantes.value = repository.getEstudiantes()
+            } catch (e: Exception) {
+                _errorMessage.value = "Error al cargar estudiantes: ${e.localizedMessage}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun crearEstudiante(
+        nombre: String,
+        identificadorFicticio: String,
+        cursoFicticio: String,
+        onExito: (EstudianteDTO) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            try {
+                val creado = repository.crearEstudiante(
+                    EstudianteDTO(
+                        nombre = nombre,
+                        identificadorFicticio = identificadorFicticio,
+                        cursoFicticio = cursoFicticio
+                    )
+                )
+                _estudiantes.value = repository.getEstudiantes()
+                onExito(creado)
+            } catch (e: Exception) {
+                _errorMessage.value = "Error al crear estudiante: ${e.localizedMessage}"
             } finally {
                 _isLoading.value = false
             }

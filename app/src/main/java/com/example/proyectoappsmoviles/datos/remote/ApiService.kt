@@ -6,6 +6,7 @@ import com.example.proyectoappsmoviles.data.model.AplicacionDTO
 import com.example.proyectoappsmoviles.data.model.AplicacionEstudianteDto
 import com.example.proyectoappsmoviles.data.model.AuditoriaDTO
 import com.example.proyectoappsmoviles.data.model.AuthPsicologoResponse
+import com.example.proyectoappsmoviles.data.model.EstudianteDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoRequest
 import com.example.proyectoappsmoviles.data.model.LoginPsicologoRequest
@@ -80,4 +81,10 @@ interface ApiService {
 
     @POST("api/estudiante/aplicacion/finalizar")
     suspend fun finalizar(): MensajeResponse
+
+    @GET("api/estudiantes")
+    suspend fun obtenerEstudiantes(): List<EstudianteDTO>
+
+    @POST("api/estudiantes")
+    suspend fun crearEstudiante(@Body estudiante: EstudianteDTO): EstudianteDTO
 }

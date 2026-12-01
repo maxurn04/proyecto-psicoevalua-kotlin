@@ -3,6 +3,7 @@ package com.example.proyectoappsmoviles.repository
 import com.example.proyectoappsmoviles.data.model.AplicacionDTO
 import com.example.proyectoappsmoviles.data.model.AuditoriaDTO
 import com.example.proyectoappsmoviles.data.model.AuthPsicologoResponse
+import com.example.proyectoappsmoviles.data.model.EstudianteDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoDTO
 import com.example.proyectoappsmoviles.data.model.InstrumentoRequest
 import com.example.proyectoappsmoviles.data.model.LoginPsicologoRequest
@@ -65,5 +66,13 @@ class PsicologoRepository {
 
     suspend fun getAuditoria(): List<AuditoriaDTO> {
         return RetrofitInstance.api.obtenerAuditoria()
+    }
+
+    suspend fun getEstudiantes(): List<EstudianteDTO> {
+        return RetrofitInstance.api.obtenerEstudiantes()
+    }
+
+    suspend fun crearEstudiante(estudiante: EstudianteDTO): EstudianteDTO {
+        return RetrofitInstance.api.crearEstudiante(estudiante)
     }
 }
