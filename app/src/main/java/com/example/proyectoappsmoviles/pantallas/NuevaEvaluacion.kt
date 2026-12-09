@@ -81,6 +81,11 @@ fun NuevaEvaluacion(
     var mensaje by remember { mutableStateOf("") }
     var mostrarDialogoNuevo by remember { mutableStateOf(false) }
     var expandirEstudiantes by remember { mutableStateOf(false) }
+    var expandirFiltroCurso by remember { mutableStateOf(false) }
+    val cursosDisponibles = listaEstudiantes.map { it.cursoFicticio }.distinct()
+    val estudiantesFiltrados = listaEstudiantes
+        .filter { it.cursoFicticio == cursoEstudiante }
+        .ifEmpty { listaEstudiantes }
     val scope = rememberCoroutineScope()
 
     val colorRojo = Color(0xFF832A2D)
@@ -161,13 +166,39 @@ fun NuevaEvaluacion(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = cursoEstudiante,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Curso") },
-                    modifier = Modifier.weight(1f)
-                )
+                Box(modifier = Modifier.weight(1f)) {
+                    OutlinedTextField(
+                        value = cursoEstudiante,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Curso") },
+                        trailingIcon = { Text("▼") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { expandirFiltroCurso = true }
+                    )
+                    DropdownMenu(
+                        expanded = expandirFiltroCurso,
+                        onDismissRequest = { expandirFiltroCurso = false }
+                    ) {
+                        cursosDisponibles.forEach { curso ->
+                            DropdownMenuItem(
+                                text = { Text(curso) },
+                                onClick = {
+                                    cursoEstudiante = curso
+                                    listaEstudiantes.firstOrNull { it.cursoFicticio == curso }?.let { primero ->
+                                        estudianteFicticio = primero.nombre
+                                        idEstudianteDemo = primero.identificadorFicticio
+                                    }
+                                    expandirFiltroCurso = false
+                                }
+                            )
+                        }
+                    }
+                }
                 Box(modifier = Modifier.weight(1f)) {
                     OutlinedTextField(
                         value = idEstudianteDemo,
@@ -186,7 +217,7 @@ fun NuevaEvaluacion(
                         expanded = expandirEstudiantes,
                         onDismissRequest = { expandirEstudiantes = false }
                     ) {
-                        listaEstudiantes.forEach { est ->
+                        estudiantesFiltrados.forEach { est ->
                             DropdownMenuItem(
                                 text = { Text("${est.identificadorFicticio} - ${est.nombre}") },
                                 onClick = {
